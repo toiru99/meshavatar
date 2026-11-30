@@ -75,16 +75,20 @@ def greeting_frames(paint, palms, raised):
 
     for i in range(1, LIFT_STEPS + 1):
         t = .5 - .5 * np.cos(np.pi * i / (LIFT_STEPS + 1))
-        # Bring the palm up beside its own shoulder. Keep the elbow below the
-        # cuff and briefly turn the palm edge-on as it clears the lower crop.
-        angle = np.deg2rad(21 * (1 - t) - 5 * np.sin(np.pi * t))
-        rot = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
-        depth = .81 + .19 * t
-        palm_width = .74 + .26 * t
-        linear = rot @ basis @ np.diag([depth, palm_width]) @ basis.T
-        wrist = np.array([378., 806.])
-        wrist_target = wrist + [-78 * np.sin(np.pi*t) - 40*(1-t), 700*(1-t)]
-        pivot = wrist_target + linear @ (elbow - wrist)
+        # Flex about the elbow. As it bends toward the viewer the forearm
+        # projects shorter; the palm turns from fingers down to fingers up.
+        # The elbow reaches the lower sleeve before the fingers enter view.
+        rest_angle = np.deg2rad(99)
+        raised_angle = np.arctan2(forearm[1],forearm[0]) + 2*np.pi
+        phase = rest_angle + (raised_angle - rest_angle)*t
+        direction = np.array([np.cos(phase),np.sin(phase)])
+        cross = np.array([-direction[1], direction[0]])
+        depth = 1 - .58 * np.sin(np.pi*t)**2
+        width_scale = 1 - .13 * np.sin(np.pi*t)
+        linear = np.column_stack((direction*depth,cross*width_scale)) @ basis.T
+        pivot = elbow + np.array([64,235])*(1-t)**2
+        # Tuck the elbow inward during the swing to keep every fingertip inside the canvas.
+        pivot[0] += 76 * np.sin(np.pi*t)**2
         transform = np.column_stack((linear, pivot - linear @ elbow))
         moved = cv2.warpAffine(arm, transform, (width, height), flags=cv2.INTER_LINEAR)
         moved[:, :, :3] *= 255 / np.maximum(moved[:, :, 3:4], .001)

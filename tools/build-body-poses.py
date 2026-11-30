@@ -192,11 +192,49 @@ def keyboard_plane(desk):
     cv2.setRNGSeed(37)
     cv2.grabCut(desk[sl][:, :, :3].copy(), labels, None, np.zeros((1,65)), np.zeros((1,65)), 3, cv2.GC_INIT_WITH_MASK)
     hand[sl] = cv2.GaussianBlur((labels % 2 * 255).astype(np.uint8), (3, 3), .6)
+    # Keep the unoccluded keys for repainting the small area under a lifted fingertip.
+    keybed = Image.fromarray(desk)
+    keybed.alpha_composite(board, (x0, y0))
     opacity = np.array(board.getchannel("A")).astype(float)
     board.putalpha(Image.fromarray(np.rint(opacity * (1 - hand[y0:y0+h, x0:x0+w] / 255)).astype(np.uint8)))
     fixed = Image.fromarray(desk)
     fixed.alpha_composite(board, (x0, y0))
-    return np.array(fixed)
+    return np.array(fixed), np.array(keybed), hand
+
+
+def typing_frames(rest, keybed, hand):
+    # The index and middle fingers curl along their own painted axes. Work in
+    # a contact patch. The join is outside the displacement field on all sides.
+    sl = np.s_[1112:1211, 640:803]
+    px, py = x[sl], y[sl]
+    alpha = hand[sl].astype(np.float32) / 255
+    finger = rest[sl].astype(np.float32)
+    finger[:, :, 3] *= alpha
+    finger[:, :, :3] *= finger[:, :, 3:4] / 255
+    under = keybed[sl].copy()
+    # At the rear lip there is a narrow band above the rigid keys. Restore
+    # just the few pixels a moving fingertip can uncover in that band.
+    edge = (hand[sl] - cv2.erode(hand[sl], np.ones((15, 15), np.uint8))) > 0
+    exposed = (edge & (py >= 1148) & (py < 1173)).astype(np.uint8)
+    under[:, :, :3] = cv2.inpaint(under[:, :, :3].copy(), exposed, 3, cv2.INPAINT_TELEA)
+    under = under.astype(np.float32)
+    for tip_x, names in ((691, (0, 3, 4)), (725, (2, 5, 6))):
+        axis_x = tip_x + (1188 - py) * .5
+        bend = np.exp(-((px - axis_x) / 15)**2) * np.clip((py - 1132) / 55, 0, 1)
+        for level, name in enumerate(names, 1):
+            # Poses progress from contact to lift. Reversing them lands on
+            # the original painted key. Wrist and inactive fingertips stay put.
+            lift = bend * level * 3.4
+            moving = cv2.remap(finger, px - px[0, 0] - .22*lift,
+                               py - py[0, 0] + lift, cv2.INTER_LINEAR)
+            fg = moving[:, :, 3:4] / 255
+            rgb = moving[:, :, :3] + under[:, :, :3] * (1 - fg)
+            # Outside the swept strip retain the exact original antialiasing.
+            zone = np.clip(bend * 8, 0, 1) * np.clip((1205 - py) / 8, 0, 1)
+            out = rest.copy()
+            out[sl][:, :, :3] = np.rint(rest[sl][:, :, :3] * (1-zone[:, :, None]) +
+                                         rgb * zone[:, :, None]).clip(0, 255).astype(np.uint8)
+            yield f"type{name}", out
 
 
 greet, write, book, desk = [read(src / (name + ".png")) for name in ("wave", "write", "read", "desk")]
@@ -204,7 +242,7 @@ area = upper_body_area()
 hand = waving_hand(greet)
 greet, write, book, desk = [soften_ink(im, name) for im, name in
                           zip((greet, write, book, desk), ("wave", "write", "read", "desk"))]
-desk = keyboard_plane(desk)
+desk, keybed, keyboard_hand = keyboard_plane(desk)
 work_areas = {name: changed_clothing(name) * area for name in ("wave", "read", "write", "desk")}
 envelope = read(src / "present.png")
 work_areas["present"] = changed_clothing("present") * area
@@ -224,14 +262,13 @@ poses["wave2"] = greet
 
 for i in range(3):
     pen = (i - 1) * field(498, 1026, 113, 100)
-    # Pin the entire keyboard from its rear edge down. Move the knuckles
-    # above the contact line, leaving the keycaps and mouse shell stationary.
-    keys = (i - 1) * field(762, 1146, 60, 24) * np.clip((1168 - y) / 13, 0, 1)
     mouse = (i - 1) * field(200, 1132, 47, 24) * np.clip((1152 - y) / 12, 0, 1)
     poses[f"write{i}"] = deform(write, pen * 10, pen * 3)
-    poses[f"type{i}"] = deform(desk, keys * 1.5, keys * 6)
     if i != 1:
         poses[f"mouse{i}"] = deform(desk, mouse * 1.5, mouse * 5)
+
+poses["type1"] = desk
+poses.update(typing_frames(desk, keybed, keyboard_hand))
 
 # During the handoff the letter comes a little closer. Move the hands
 # with its edges, feathering the displacement out through the sleeves.
@@ -256,7 +293,7 @@ core[:, :, 3] = np.rint(core[:, :, 3] * (1 - area + area * common))
 save(args.output / "body-core.png", core)
 for name, full in poses.items():
     if name != "neutral":
-        family = name.rstrip("01234")
+        family = name.rstrip("0123456789")
         patch = work_areas["desk" if family in ("mouse", "type", "drag") else family]
         # Blend in premultiplied space so translucent boundaries retain their
         # original colour. Unchanged cloth uses the neutral portrait verbatim.
