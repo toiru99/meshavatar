@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from greeting import greeting_frames
+from tool_poses import pickup_frames
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("base", type=Path, help="Studio's built/base.png")
@@ -120,7 +121,7 @@ def changed_clothing(name):
     if name == "wave":
         contour = [(0, 715), (435, 715), (460, 850), (430, 932), (409, 1070),
                    (435, 1161), (433, 1253), (0, 1253)]
-    elif name == "read":
+    elif name in ("read", "present"):
         contour = [(0, 965), (320, 963), (409, 968), (438, 944), (440, 862),
                    (812, 862), (823, 939), (864, 967), (1253, 963)] + lower
     elif name == "write":
@@ -205,7 +206,9 @@ greet, write, book, desk = [soften_ink(im, name) for im, name in
                           zip((greet, write, book, desk), ("wave", "write", "read", "desk"))]
 desk = keyboard_plane(desk)
 work_areas = {name: changed_clothing(name) * area for name in ("wave", "read", "write", "desk")}
-poses = {"neutral": neutral, "read": book}
+envelope = read(src / "present.png")
+work_areas["present"] = changed_clothing("present") * area
+poses = {"neutral": neutral, "read": book, "present0": envelope}
 
 # The shoulder, cuff and lower palm remain on the original complete sleeve.
 # Only the raised fingers move. Outside them the portrait supplies the hair.
@@ -230,6 +233,20 @@ for i in range(3):
     if i != 1:
         poses[f"mouse{i}"] = deform(desk, mouse * 1.5, mouse * 5)
 
+# During the handoff the letter comes a little closer. Move the hands
+# with its edges, feathering the displacement out through the sleeves.
+offer = np.clip((y - 870) / 80, 0, 1) * np.exp(-((x - 624) / 410) ** 6)
+for i in (1, 2):
+    poses[f"present{i}"] = deform(envelope, (x - 624) * .025 * i * offer,
+                                  ((y - 1070) * .022 - 9) * i * offer)
+
+# Drag moves the mouse and gripping hand as a unit. Pin the key bed and
+# the tabletop edge; the sleeve absorbs the motion near the wrist.
+drag = np.clip((333 - x) / 33, 0, 1) * np.clip((x - 74) / 42, 0, 1)
+drag *= np.clip((y - 1050) / 100, 0, 1) * np.clip((1251 - y) / 10, 0, 1)
+for i in (1, 2, 3):
+    poses[f"drag{i}"] = deform(desk, 8 * i * drag, 0 * drag)
+
 # Common opaque torso prevents gaps at the neck. Hair above and outside the
 # wardrobe belongs solely to the neutral texture, including during a wave.
 common = np.minimum.reduce([im[:, :, 3] for im in poses.values()])
@@ -240,7 +257,7 @@ save(args.output / "body-core.png", core)
 for name, full in poses.items():
     if name != "neutral":
         family = name.rstrip("01234")
-        patch = work_areas["desk" if family in ("mouse", "type") else family]
+        patch = work_areas["desk" if family in ("mouse", "type", "drag") else family]
         # Blend in premultiplied space so translucent boundaries retain their
         # original colour. Unchanged cloth uses the neutral portrait verbatim.
         amount = patch[:, :, None]
@@ -265,6 +282,12 @@ lift_names = []
 for name, frame in greeting_frames(greet, hands, raised_background):
     save(target / f"{name}.png", frame)
     if name not in poses:
+        lift_names.append(name)
+
+rest = read(target / "neutral.png")
+for family, frame in (("read", "read"), ("write", "write1"), ("present", "present0"), ("desk", "type1")):
+    for name, image in pickup_frames(family, rest, read(target / f"{frame}.png")):
+        save(target / f"{name}.png", image)
         lift_names.append(name)
 
 manifest = {"version": 1, "overlays": [{"name": name, "file": f"{name}.png"} for name in [*poses, *lift_names]]}

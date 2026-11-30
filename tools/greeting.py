@@ -75,11 +75,16 @@ def greeting_frames(paint, palms, raised):
 
     for i in range(1, LIFT_STEPS + 1):
         t = .5 - .5 * np.cos(np.pi * i / (LIFT_STEPS + 1))
-        angle = np.deg2rad(145 * (1 - t))
+        # Bring the palm up beside its own shoulder. Keep the elbow below the
+        # cuff and briefly turn the palm edge-on as it clears the lower crop.
+        angle = np.deg2rad(21 * (1 - t) - 5 * np.sin(np.pi * t))
         rot = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
-        depth = 1 - .27 * np.sin(np.pi * t) ** 2
-        linear = rot @ basis @ np.diag([depth, 1.]) @ basis.T
-        pivot = elbow + [43 * (1 - t), 215 * (1 - t) ** 1.35]
+        depth = .81 + .19 * t
+        palm_width = .74 + .26 * t
+        linear = rot @ basis @ np.diag([depth, palm_width]) @ basis.T
+        wrist = np.array([378., 806.])
+        wrist_target = wrist + [-78 * np.sin(np.pi*t) - 40*(1-t), 700*(1-t)]
+        pivot = wrist_target + linear @ (elbow - wrist)
         transform = np.column_stack((linear, pivot - linear @ elbow))
         moved = cv2.warpAffine(arm, transform, (width, height), flags=cv2.INTER_LINEAR)
         moved[:, :, :3] *= 255 / np.maximum(moved[:, :, 3:4], .001)
