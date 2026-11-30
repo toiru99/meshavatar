@@ -320,7 +320,8 @@ for name, frame in greeting_frames(greet, hands, rest):
         lift_names.append(name)
 
 for family, frame in (("read", "read"), ("write", "write1"), ("present", "present0"), ("desk", "type1")):
-    for name, image in pickup_frames(family, rest, read(target / f"{frame}.png")):
+    for name, image in pickup_frames(family, rest, read(target / f"{frame}.png"),
+                                     desk_art=(keybed, keyboard_hand) if family == "desk" else None):
         save(target / f"{name}.png", image)
         lift_names.append(name)
 
