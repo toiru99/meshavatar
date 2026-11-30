@@ -82,9 +82,128 @@ def waving_hand(paint):
     return hand
 
 
+def soften_ink(image, name):
+    # Reduce the width of the dark stroke from the alternate drawings without
+    # blurring the lighter folds or the silhouette alpha.
+    result = image.copy()
+    rgb = image[:, :, :3].copy()
+    rgb[image[:, :, 3] < 80] = (250, 240, 233)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    ridge = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT,
+                             cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+    lighter = cv2.dilate(gray, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    correction = np.minimum(ridge.astype(float) * .43, (lighter - gray) * .52 + ridge * .08)
+    # Keep the contact outlines of hands, pencil, pages, mouse and keys.
+    protect = np.zeros_like(gray)
+    if name == "wave":
+        protect[:786] = 255
+    elif name == "read":
+        protect = polygon([(427,856),(837,856),(839,946),(874,975),(878,1105),
+                           (811,1112),(769,1134),(513,1133),(422,1109),(401,1039)])
+    elif name == "write":
+        protect = polygon([(434,880),(471,886),(555,978),(565,1012),(790,980),
+                           (828,1048),(850,1153),(793,1212),(687,1226),(443,1226),
+                           (417,1104),(391,1077),(410,1000)])
+    else:
+        protect = polygon([(98,1100),(245,1082),(306,1159),(649,1160),(686,1110),
+                           (815,1073),(874,1118),(935,1193),(949,1253),(80,1253)])
+    correction *= 1 - cv2.GaussianBlur(protect, (0, 0), 3).astype(np.float32) / 255
+    result[:, :, :3] = np.clip(rgb + correction[:, :, None], 0, 255).astype(np.uint8)
+    return result
+
+
+def changed_clothing(name):
+    # Leave the collar, ribbon, centre placket and the resting arm exactly as
+    # painted on the common portrait. Each boundary surrounds a complete gesture.
+    lower = [(1253, 1253), (0, 1253)]
+    if name == "wave":
+        contour = [(0, 715), (435, 715), (460, 850), (430, 932), (409, 1070),
+                   (435, 1161), (433, 1253), (0, 1253)]
+    elif name == "read":
+        contour = [(0, 965), (320, 963), (409, 968), (438, 944), (440, 862),
+                   (812, 862), (823, 939), (864, 967), (1253, 963)] + lower
+    elif name == "write":
+        contour = [(0, 1001), (305, 964), (416, 942), (438, 875), (466, 882),
+                   (516, 970), (540, 1020), (790, 986), (817, 1016),
+                   (887, 1032), (966, 966), (1253, 975)] + lower
+    else:
+        contour = [(0, 929), (294, 920), (368, 959), (402, 1097), (456, 1154),
+                   (654, 1154), (691, 1101), (865, 1076), (915, 989),
+                   (963, 937), (1253, 932)] + lower
+    return cv2.GaussianBlur(polygon(contour), (0, 0), 5).astype(np.float32) / 255
+
+
+def keyboard_plane(desk):
+    # Draw a single fixed key bed in perspective. Columns and rows are straight,
+    # and the same texture is visible through the gaps between the fingers.
+    from PIL import ImageDraw
+    scale = 4
+    x0, y0, w, h = 338, 1166, 596, 63
+    board = Image.new("RGBA", (w * scale, h * scale))
+    draw = ImageDraw.Draw(board)
+
+    def project(col, row):
+        left = 381 - 30 * row
+        span = 503 + 67 * row
+        return (round((left + col * span - x0) * scale),
+                round((1172 + 48 * row - y0) * scale))
+
+    def quad(l, t, r, b, color):
+        draw.polygon([project(l, t), project(r, t), project(r, b), project(l, b)], fill=color)
+
+    quad(-.005, -.06, 1.008, 1.07, "#cab5aa")
+    quad(0, -.015, 1, 1.03, "#ddcbc1")
+    layouts = [[1] * 13, [1.38] + [1] * 10 + [1.62], [1.65] + [1] * 9 + [2.35],
+               [1.15, 1.1, 1.15, 5.7, 1.1, 1.1, 1.1, 1.6]]
+    for row, widths in enumerate(layouts):
+        col = 0
+        for units in widths:
+            l, r = col / sum(widths) + .002, (col + units) / sum(widths) - .003
+            t, b = row / 4 + .010, (row + 1) / 4 - .014
+            quad(l, t, r, b, "#bba69b")
+            quad(l + .0011, t + .008, r - .0011, b - .042, "#f4e8df")
+            quad(l + .004, t + .012, r - .004, t + .024, "#f9f1e9")
+            col += units
+
+    board = board.resize((w, h), Image.Resampling.LANCZOS)
+    # The original hand and cuff sit over the key bed. Follow their actual
+    # contact contour; keep the narrow spaces between the fingertips open.
+    hand = polygon([(648, 1110), (911, 1103), (938, 1185), (926, 1203),
+                    (911, 1192), (896, 1175), (865, 1172), (852, 1170),
+                    (835, 1170), (820, 1166), (812, 1164), (790, 1172),
+                    (779, 1183), (769, 1190), (759, 1192), (754, 1189),
+                    (755, 1183), (764, 1165), (768, 1154), (751, 1168),
+                    (742, 1185), (732, 1193), (724, 1194), (718, 1191),
+                    (718, 1187), (725, 1165), (733, 1153), (718, 1166),
+                    (707, 1183), (697, 1191), (690, 1191), (686, 1189),
+                    (687, 1181), (695, 1159), (687, 1170), (678, 1183),
+                    (670, 1187), (663, 1185), (662, 1180), (667, 1165)])
+    # Fit the matte to the painted contact line using hard foreground and
+    # background seeds on either side, as for the waving palm.
+    sl = np.s_[1120:1210, 637:940]
+    rough = hand[sl]
+    kernel = np.ones((13, 13), np.uint8)
+    labels = np.full(rough.shape, cv2.GC_BGD, np.uint8)
+    labels[cv2.dilate(rough, kernel) > 0] = cv2.GC_PR_BGD
+    labels[rough > 0] = cv2.GC_PR_FGD
+    labels[cv2.erode(rough, kernel) > 0] = cv2.GC_FGD
+    cv2.setRNGSeed(37)
+    cv2.grabCut(desk[sl][:, :, :3].copy(), labels, None, np.zeros((1,65)), np.zeros((1,65)), 3, cv2.GC_INIT_WITH_MASK)
+    hand[sl] = cv2.GaussianBlur((labels % 2 * 255).astype(np.uint8), (3, 3), .6)
+    opacity = np.array(board.getchannel("A")).astype(float)
+    board.putalpha(Image.fromarray(np.rint(opacity * (1 - hand[y0:y0+h, x0:x0+w] / 255)).astype(np.uint8)))
+    fixed = Image.fromarray(desk)
+    fixed.alpha_composite(board, (x0, y0))
+    return np.array(fixed)
+
+
 greet, write, book, desk = [read(src / (name + ".png")) for name in ("wave", "write", "read", "desk")]
 area = upper_body_area()
 hand = waving_hand(greet)
+greet, write, book, desk = [soften_ink(im, name) for im, name in
+                          zip((greet, write, book, desk), ("wave", "write", "read", "desk"))]
+desk = keyboard_plane(desk)
+work_areas = {name: changed_clothing(name) * area for name in ("wave", "read", "write", "desk")}
 poses = {"neutral": neutral, "read": book}
 
 # The shoulder, cuff and lower palm remain on the original complete sleeve.
@@ -101,8 +220,10 @@ for i in range(5):
 
 for i in range(3):
     pen = (i - 1) * field(498, 1026, 113, 100)
-    keys = (i - 1) * field(772, 1174, 111, 83)
-    mouse = (i - 1) * field(212, 1175, 97, 79)
+    # Pin the entire keyboard from its rear edge down. Move the knuckles
+    # above the contact line, leaving the keycaps and mouse shell stationary.
+    keys = (i - 1) * field(762, 1146, 60, 24) * np.clip((1168 - y) / 13, 0, 1)
+    mouse = (i - 1) * field(200, 1132, 47, 24) * np.clip((1152 - y) / 12, 0, 1)
     poses[f"write{i}"] = deform(write, pen * 10, pen * 3)
     poses[f"type{i}"] = deform(desk, keys * 1.5, keys * 6)
     if i != 1:
@@ -116,6 +237,16 @@ core = neutral.copy()
 core[:, :, 3] = np.rint(core[:, :, 3] * (1 - area + area * common))
 save(args.output / "body-core.png", core)
 for name, full in poses.items():
+    if name != "neutral":
+        family = name.rstrip("01234")
+        patch = work_areas["desk" if family in ("mouse", "type") else family]
+        # Blend in premultiplied space so translucent boundaries retain their
+        # original colour. Unchanged cloth uses the neutral portrait verbatim.
+        amount = patch[:, :, None]
+        blend_alpha = neutral[:, :, 3:4] * (1 - amount) + full[:, :, 3:4] * amount
+        color = (neutral[:, :, :3] * (neutral[:, :, 3:4] * (1 - amount)) +
+                 full[:, :, :3] * (full[:, :, 3:4] * amount)) / np.maximum(blend_alpha, .0001)
+        full = np.concatenate((np.rint(color), np.rint(blend_alpha)), axis=2).astype(np.uint8)
     piece = full.copy()
     piece[:, :, 3] = np.rint(piece[:, :, 3] * area)
     if name in hands:

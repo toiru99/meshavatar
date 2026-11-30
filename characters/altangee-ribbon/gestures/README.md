@@ -15,3 +15,5 @@ uv run --with numpy --with pillow python tools/audit-parts.py /path/to/Keshin2D/
 ```
 
 [파츠 검사 원본](https://github.com/rotejin/Keshin2D/blob/028bd9a/partsgen/tools/parts_audit.py) · [원화 비교 기준](https://github.com/rotejin/Keshin2D/blob/028bd9a/partsgen/KNOWHOW.md)
+
+도구 자세를 만들 때 목깃, 리본, 그대로 놓인 쪽 소매는 대기 원화를 공유합니다. 움직이는 소매는 원래 외곽 알파를 보존한 채 어두운 선의 폭을 줄이고 손가락과 소품의 맞닿는 선은 따로 보호합니다. 책상 그림에는 하나의 고정된 원근 키 배열을 합성합니다. 손가락이 키를 가리는 순서를 유지하고 변형은 키 뒤쪽 경계 위에서 끝납니다. 알비서에서는 책상 자세의 몸통 흔들림을 고정합니다.
