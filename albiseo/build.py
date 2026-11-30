@@ -11,6 +11,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from PIL import Image
 from bake_tears import bake, RECT, FRAMES, COLUMNS, FPS
+from framing import frame_image, frame_rig, scene
 
 
 def png(image):
@@ -42,18 +43,27 @@ def build(repo, body, output):
     with ZipFile(repo / "dist/altangee-ribbon.mavatar") as avatar, ZipFile(output, "x", ZIP_DEFLATED) as pack:
         pack.write(config / "pet.toml", root + "pet.toml")
         pack.write(config / "THIRD_PARTY_NOTICES.txt", root + "THIRD_PARTY_NOTICES.txt")
-        pack.write(repo / "dist/portrait.png", root + "portrait.png")
+        with Image.open(repo / "dist/portrait.png") as portrait:
+            fallback = frame_image(portrait).resize(portrait.size, Image.Resampling.LANCZOS)
+            pack.writestr(root + "portrait.png", png(fallback))
         mesh = root + "mesh/"
         mappings = json.loads((config / "tools.json").read_bytes())
         unknown = set(mappings.values()) - sequences.keys()
         if unknown:
             raise ValueError(f"Unknown tool animation(s): {sorted(unknown)}")
         pack.write(config / "tools.json", mesh + "tools.json")
-        pack.writestr(mesh + "rig.json", avatar.read("rig.json"))
+        rig = json.loads(avatar.read("rig.json"))
+        layers = json.loads(avatar.read("built/layers.json"))
+        dx, dy = frame_rig(rig, layers)
+        pack.writestr(mesh + "rig.json", json.dumps(rig))
+        pack.writestr(mesh + "layers.json", json.dumps(layers))
         for name in avatar.namelist():
             p = Path(name)
-            if p.parent == Path("built") and p.suffix in (".json", ".png"):
-                pack.writestr(mesh + p.name, avatar.read(name))
+            if p.parent == Path("built") and p.suffix == ".png":
+                data = avatar.read(name)
+                if p.name in ("base.png", "hairmask.png"):
+                    data = png(frame_image(Image.open(io.BytesIO(data))))
+                pack.writestr(mesh + p.name, data)
         companion = Image.open(gestures / "companion.webp").convert("RGBA")
         pack.writestr(mesh + "companion.png", png(companion))
         core = Image.open(body / "body-core.png").convert("RGBA")
@@ -63,20 +73,22 @@ def build(repo, body, output):
         eye_area = (435, 405, 825, 560)
         core.paste(face.crop(eye_area), eye_area)
         clips = {}
+        size = 272  # Six framed wave cells must fit a 2048px texture.
+        cell, left, top = scene(size)
         for name, (frames, loop_from) in sequences.items():
             columns = math.ceil(math.sqrt(len(frames)))
-            size = 320
-            atlas = Image.new("RGBA", (size * columns, size * math.ceil(len(frames) / columns)))
+            atlas = Image.new("RGBA", (cell * columns, cell * math.ceil(len(frames) / columns)))
             for i, frame in enumerate(frames):
                 overlay = Image.open(body / "overlays" / (frame + ".png")).convert("RGBA")
                 image = Image.alpha_composite(core, overlay).resize((size, size), Image.Resampling.LANCZOS)
-                atlas.paste(image, (i % columns * size, i // columns * size))
+                atlas.paste(image, (i % columns * cell + left, i // columns * cell + top))
             pack.writestr(mesh + name + ".png", png(atlas))
             clips[name] = dict(columns=columns, frames=len(frames), fps=16, loopFrom=loop_from)
         pack.writestr(mesh + "tears.png", bake(repo, json.loads(avatar.read("rig.json"))))
         clips["tears"] = dict(columns=COLUMNS, frames=FRAMES, fps=FPS, loopFrom=FRAMES - 1)
+        x, y, w, h = RECT
         pack.writestr(mesh + "motions.json", json.dumps(dict(companion=True, fullMotion=True,
-            autoMotions=False, onChatOpen="wave", effects={"sad": {"clip": "tears", "rect": RECT}}, clips=clips)))
+            autoMotions=False, onChatOpen="wave", effects={"sad": {"clip": "tears", "rect": [x + dx, y + dy, w, h]}}, clips=clips)))
 
 
 if __name__ == "__main__":
