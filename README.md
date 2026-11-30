@@ -4,7 +4,7 @@
 
 ![알비서 펫 창에서 녹화한 리본 알탱이](preview/reactions.gif)
 
-[포즈 검토 이미지](preview/pose-sheet.png)
+[포즈 검토 이미지](preview/pose-sheet.png) · [인사 동작과 손 원화](characters/altangee-ribbon/gestures/)
 
 [Studio에서 열 파일](dist/altangee-ribbon.mavatar) · [편집용 원화와 리그](characters/altangee-ribbon) · [앱 동작 정의](dist/actions.json)
 
@@ -20,7 +20,7 @@ Node.js 25와 uv를 사용했습니다. 이 저장소의 루트에서 실행하�
 git submodule update --init studio
 (cd studio && npm ci)
 mkdir -p studio/projects/altangee-ribbon
-cp characters/altangee-ribbon/* studio/projects/altangee-ribbon/
+cp characters/altangee-ribbon/{avatar.json,source.png,rig.draft.json} studio/projects/altangee-ribbon/
 (cd studio && uv run --with numpy --with pillow --with opencv-python-headless tools/build-layers.py projects/altangee-ribbon --rig rig.draft.json)
 (cd studio && npm run validate-avatar -- projects/altangee-ribbon)
 (cd studio && npm run pack-avatar -- projects/altangee-ribbon -o projects/altangee-ribbon/rebuilt.mavatar)
