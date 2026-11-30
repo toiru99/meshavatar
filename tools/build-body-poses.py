@@ -249,16 +249,19 @@ envelope = read(src / "present.png")
 work_areas["present"] = changed_clothing("present") * area
 poses = {"neutral": neutral, "read": book, "present0": envelope}
 
-# The shoulder, cuff and lower palm remain on the original complete sleeve.
-# Only the raised fingers move. Outside them the portrait supplies the hair.
+# Rotate the painted palm around the wrist crease. The lower edge stays
+# inside the cuff, while the palm and all five fingers move together.
 hands = {}
-for i in range(5):
-    name = f"wave{i}"
-    fixed_wrist = np.clip((768 - y) / 95, 0, 1)
-    angle = np.deg2rad((i - 2) * 3.6) * fixed_wrist
-    dx = (np.cos(angle) - 1) * (x - 378) - np.sin(angle) * (y - 786)
-    dy = np.sin(angle) * (x - 378) + (np.cos(angle) - 1) * (y - 786)
-    hands[name] = deform(hand, dx, dy)
+for half_step in range(9):
+    whole = half_step // 2
+    name = f"wave{whole}" + ("half" if half_step % 2 else "")
+    wrist_weight = np.clip((802 - y) / 32, 0, 1)
+    wrist_weight = wrist_weight ** 2 * (3 - 2 * wrist_weight)
+    angle = np.float32(np.deg2rad((half_step - 4) * 1.8)) * wrist_weight
+    px, py = x - 378, y - 788
+    source_x = 378 + np.cos(angle) * px + np.sin(angle) * py
+    source_y = 788 - np.sin(angle) * px + np.cos(angle) * py
+    hands[name] = cv2.remap(hand, source_x, source_y, cv2.INTER_LINEAR)
 poses["wave2"] = greet
 
 for i in range(3):

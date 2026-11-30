@@ -142,7 +142,10 @@ def greeting_frames(paint, palms, rest):
     def pose(t, lifted):
         # The shoulder stays in place. The elbow advances a short distance in
         # front of the torso; the wrist follows a foreshortened arc around it.
-        elbow = np.array([rest_x - 32 * t, rest_y - 37 * t], np.float32)
+        # Draw the elbow slightly inwards as it comes forward so the open
+        # fingers clear the side of the portrait before the palm turns up.
+        tuck = 85 * np.sin(np.pi * t) ** 2
+        elbow = np.array([rest_x - 32 * t + tuck, rest_y - 37 * t], np.float32)
         ux = gx - x0 - (elbow[0] - rest_x) * smooth((gy - 1002) / (elbow[1] - 1002))
         uy = gy - y0 - (elbow[1] - rest_y) * smooth((gy - 1002) / (elbow[1] - 1002))
         cap = 65 - 45 * smooth(t / 0.48)
@@ -151,12 +154,13 @@ def greeting_frames(paint, palms, rest):
         top = cv2.remap(upper, ux, uy, cv2.INTER_LINEAR)
         # The bend is mainly towards the viewer: the wrist enters beside its
         # own sleeve. Only a fraction of the out-of-plane arc travels sideways.
-        bend = np.pi * t
-        projection = np.array(
-            [axis[0] * smooth(t) - 0.49 * np.sin(bend), np.cos(bend) * (1 + (abs(axis[1]) - 1) * smooth(t))]
-        )
-        depth = np.linalg.norm(projection)
-        forward = projection / depth
+        # Rotate at a controlled angular rate even while the forearm points
+        # towards the viewer. Normalising a projected vector here used to
+        # spin the open palm almost a quarter turn in two drawings.
+        turn = (np.arctan2(axis[0], axis[1]) - 2 * np.pi) * t
+        forward = np.array([np.sin(turn), np.cos(turn)])
+        foreshorten = np.sin(np.pi * t) ** 2
+        depth = 1 - 0.51 * foreshorten
         across = np.array([forward[1], -forward[0]])
         dx, dy = gx - elbow[0], gy - elbow[1]
         src_x = rest_x + dx * across[0] + dy * across[1] - x0
@@ -164,7 +168,7 @@ def greeting_frames(paint, palms, rest):
         # Integrate its scale outwards from the cuff so the wrist stays joined.
         along = dx * forward[0] + dy * forward[1]
         wrist = 305
-        hand_scale = 0.78 + 0.22 * depth
+        hand_scale = 1 - 0.44 * foreshorten
         along_material = np.interp(
             along,
             [
