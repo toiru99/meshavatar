@@ -49,3 +49,7 @@ uv run --with numpy --with pillow --with opencv-python-headless python tools/bui
 알비서의 mesh-avatar 0.9.0 렌더러는 `body-core.png`를 기본 텍스처로 사용하고, `overlays/overlays.json`의 자세 레이어를 `setOverlays`로 선택합니다. 처음에는 `neutral`을 선택합니다. 인사할 때는 기본 자세 위에 팔 프레임을 얹습니다. 예를 들어 `setOverlays(["neutral", "lift12"])`는 올리기 중간, `setOverlays(["neutral", "wave2"])`는 손을 얼굴 옆까지 든 자세입니다. 답변 중에는 들어온 텍스트 조각으로 발화 타이밍을 정하며, 문장 부호와 답변 종료 시에는 입을 다뭅니다. 작은 알탱이의 아홉 방향 시선은 `tools/build-companion-gaze.py`가 `gestures/companion.webp`에서 생성합니다.
 
 제작 도구는 서브모듈로 버전을 고정했습니다. 도구와 예제 자산의 라이선스는 [Studio의 라이선스 안내](https://github.com/shinshin86/mesh-avatar-studio#license)를 따릅니다. 이 캐릭터에는 새로 제작한 원화를 사용했습니다.
+
+## 리본 캐릭터의 클릭 영역
+
+`packages/ribbon-hit`는 리본 메시 캔버스와 작은 알탱이의 현재 그림을 128 × 128 투명도 마스크로 읽습니다. 마스크 좌표는 캐릭터 전체 사각형의 왼쪽 위가 (0, 0)이고 오른쪽 아래가 (1, 1)인 기본 방향을 따릅니다. 앱은 화면 좌표를 이 좌표로 바꾸며, 좌우 반전과 모니터 경계도 반영합니다. 알비서 로컬판은 이 패키지를 npm tarball로 동봉합니다.
