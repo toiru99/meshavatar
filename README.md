@@ -2,11 +2,32 @@
 
 알비서에서 대화할 때 쓸 수 있는 2D 메시 캐릭터입니다. 정면 상반신 원화에 양쪽 눈과 입의 윤곽, 얼굴과 머리카락의 변형 범위를 지정했습니다.
 
+**[알비서용 리본 알탱이 ZIP 다운로드](https://raw.githubusercontent.com/toiru99/meshavatar/main/dist/altangee-ribbon-albiseo.zip)**
+
+외부 메시 펫을 지원하는 알비서에서 사용할 수 있습니다.
+
+1. ZIP 안의 `altangee-ribbon` 폴더를 Windows에서는 `%USERPROFILE%\.albiseo\pets\`, macOS에서는 `~/.albiseo/pets/`에 넣습니다. 압축을 푼 뒤 `pets/altangee-ribbon/pet.toml`이 보여야 합니다.
+2. 알비서를 완전히 종료한 뒤 다시 열고, 캐릭터 설정에서 **리본 알탱이**를 선택합니다.
+
+펫을 눌러 대화창을 열면 손을 흔듭니다. 웹 검색은 타이핑, URL 읽기는 스크롤, MCP 도구 호출은 책상 동작으로 이어집니다. 슬픈 표정에서는 눈물이 흐릅니다. [도구별 동작 매핑](albiseo/tools.json)
+
 ![알비서 펫 창에서 녹화한 리본 알탱이](preview/ribbon-and-altangee.webp)
 
 [포즈 검토 이미지](preview/pose-sheet.png) · [몸동작과 알탱이 원화](characters/altangee-ribbon/gestures/)
 
-[Studio에서 열 파일](dist/altangee-ribbon.mavatar) · [편집용 원화와 리그](characters/altangee-ribbon) · [앱 동작 정의](dist/actions.json)
+[Studio에서 열 파일](dist/altangee-ribbon.mavatar) · [편집용 원화와 리그](characters/altangee-ribbon) · [기본 대화 동작 예시](dist/actions.json)
+
+## 알비서 ZIP 업데이트
+
+도구와 동작의 연결은 [tools.json](albiseo/tools.json), 이름·크기·클릭 영역은 [pet.toml](albiseo/pet.toml)에서 수정합니다. [팩 빌더](albiseo/build.py)는 이 저장소의 Studio 파일, 자세 원화, 눈물 애니메이션으로 설치용 ZIP을 만듭니다. 원화나 리그를 편집했다면 아래 Studio 빌드 절차로 `dist/altangee-ribbon.mavatar`를 먼저 갱신합니다.
+
+```sh
+git submodule update --init studio
+uv run --python 3.12 --with-requirements albiseo/requirements.txt python -m playwright install chromium --only-shell
+uv run --python 3.12 --with-requirements albiseo/requirements.txt python albiseo/build.py
+```
+
+생성된 `dist/altangee-ribbon-albiseo.zip`과 수정한 소스를 함께 커밋합니다. `main`에 반영하면 위 다운로드 링크에서 새 ZIP을 받을 수 있습니다.
 
 ## Studio에서 열기
 
@@ -36,7 +57,7 @@ npm run render-poses -- projects/altangee-ribbon
 
 검토 이미지는 `studio/projects/altangee-ribbon/review/`에 생성됩니다. 편집 내용을 보존하려면 수정한 원화와 리그를 `characters/altangee-ribbon/`에 반영하고, 새로 검증한 패키지를 `dist/`에 복사합니다.
 
-## 앱에서 재생하기
+## 실험용 렌더러에서 재생하기
 
 알비서는 같은 화면에서 리본 캐릭터와 작은 알탱이를 그립니다. 알탱이를 누르면 가볍게 뛰고 리본 캐릭터가 그쪽을 바라봅니다. 파일 읽기에는 펼친 책, 쓰기에는 펜과 노트, 문서 내보내기에는 양손으로 건네는 봉투가 등장합니다. 클릭과 드래그, 스크롤, 타건은 한 책상에서 이어집니다. 인사할 때는 아래에서 팔을 올려 손목을 흔들고, 수줍을 때는 시선을 내립니다.
 
