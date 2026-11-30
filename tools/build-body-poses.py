@@ -6,6 +6,7 @@ import json
 import cv2
 import numpy as np
 from PIL import Image
+from greeting import greeting_frames
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("base", type=Path, help="Studio's built/base.png")
@@ -216,7 +217,7 @@ for i in range(5):
     dx = (np.cos(angle) - 1) * (x - 378) - np.sin(angle) * (y - 786)
     dy = np.sin(angle) * (x - 378) + (np.cos(angle) - 1) * (y - 786)
     hands[name] = deform(hand, dx, dy)
-    poses[name] = greet
+poses["wave2"] = greet
 
 for i in range(3):
     pen = (i - 1) * field(498, 1026, 113, 100)
@@ -253,7 +254,18 @@ for name, full in poses.items():
         combined = Image.fromarray(piece)
         combined.alpha_composite(Image.fromarray(hands[name]))
         piece = np.array(combined)
-    save(target / f"{name}.png", piece)
+    if name == "wave2":
+        raised_background = piece
+    else:
+        save(target / f"{name}.png", piece)
 
-manifest = {"version": 1, "overlays": [{"name": name, "file": f"{name}.png"} for name in poses]}
+# Lift textures contain only the moving arm and the small area it uncovers.
+# The neutral body stays on its normal rig while these overlays play.
+lift_names = []
+for name, frame in greeting_frames(greet, hands, raised_background):
+    save(target / f"{name}.png", frame)
+    if name not in poses:
+        lift_names.append(name)
+
+manifest = {"version": 1, "overlays": [{"name": name, "file": f"{name}.png"} for name in [*poses, *lift_names]]}
 (target / "overlays.json").write_text(json.dumps(manifest, indent=2) + "\n")
