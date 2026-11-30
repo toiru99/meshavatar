@@ -20,6 +20,22 @@ def png(image):
     return data.getvalue()
 
 
+def speech_clip(avatar, dx, dy):
+    layers = json.loads(avatar.read("built/sprites/sprites.json"))["layers"]
+    x, y, w, h = layers["mouth_a"]
+    frames = ["a_half", "a", "a_half", None, "i", "o", "a_half", None]
+    atlas = Image.new("RGBA", (4 * w, 2 * h))
+    for i, shape in enumerate(frames):
+        if shape is None:
+            continue
+        name = "mouth_" + shape
+        if layers[name] != [x, y, w, h]:
+            raise ValueError("Speech drawings must share the same portrait crop")
+        image = Image.open(io.BytesIO(avatar.read(f"built/sprites/{name}.png")))
+        atlas.paste(image, (i % 4 * w, i // 4 * h))
+    return atlas, dict(columns=4, frames=len(frames), fps=15, loopFrom=0), [x + dx, y + dy, w, h]
+
+
 def build(repo, body, output):
     config = Path(__file__).parent
     root = "altangee-ribbon/"
@@ -86,8 +102,11 @@ def build(repo, body, output):
             clips[name] = dict(columns=columns, frames=len(frames), fps=16, loopFrom=loop_from)
         pack.writestr(mesh + "tears.png", bake(repo, json.loads(avatar.read("rig.json"))))
         clips["tears"] = dict(columns=COLUMNS, frames=FRAMES, fps=FPS, loopFrom=FRAMES - 1)
+        mouth, clips["speech"], mouth_rect = speech_clip(avatar, dx, dy)
+        pack.writestr(mesh + "speech.png", png(mouth))
         x, y, w, h = RECT
         pack.writestr(mesh + "motions.json", json.dumps(dict(companion=True, fullMotion=True,
+            speech={"clip": "speech", "rect": mouth_rect},
             autoMotions=False, onChatOpen="wave", effects={"sad": {"clip": "tears", "rect": [x + dx, y + dy, w, h]}}, clips=clips)))
 
 

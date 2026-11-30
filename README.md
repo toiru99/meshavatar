@@ -11,6 +11,8 @@
 
 펫을 눌러 대화창을 열면 손을 흔듭니다. 웹 검색은 타이핑, URL 읽기는 스크롤, MCP 도구 호출은 책상 동작으로 이어집니다. 슬픈 표정에서는 눈물이 흐릅니다. [도구별 동작 매핑](albiseo/tools.json)
 
+발화 클립을 지원하는 알비서에서는 답변 글자가 나오는 동안 입을 움직이고 구두점에서 잠시 쉽니다. 업데이트할 때는 기존 폴더에 새 ZIP을 덮어쓴 뒤 앱을 다시 열어 주세요.
+
 ![알비서 펫 창에서 녹화한 리본 알탱이](preview/ribbon-and-altangee.webp)
 
 [포즈 검토 이미지](preview/pose-sheet.png) · [몸동작과 알탱이 원화](characters/altangee-ribbon/gestures/)
