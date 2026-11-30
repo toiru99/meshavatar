@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 from greeting import greeting_frames
 from tool_poses import pickup_frames
+from desk_skin import build_desk_skin
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("base", type=Path, help="Studio's built/base.png")
@@ -327,3 +328,5 @@ for family, frame in (("read", "read"), ("write", "write1"), ("present", "presen
 
 manifest = {"version": 1, "overlays": [{"name": name, "file": f"{name}.png"} for name in [*poses, *lift_names]]}
 (target / "overlays.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+build_desk_skin(rest, read(target / "type1.png"), keybed, keyboard_hand, args.output / "desk-skin.png")
