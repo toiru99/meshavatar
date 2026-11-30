@@ -308,20 +308,17 @@ for name, full in poses.items():
         combined = Image.fromarray(piece)
         combined.alpha_composite(Image.fromarray(hands[name]))
         piece = np.array(combined)
-    if name == "wave2":
-        raised_background = piece
-    else:
+    if name != "wave2":
         save(target / f"{name}.png", piece)
 
-# Lift textures contain only the moving arm and the small area it uncovers.
-# The neutral body stays on its normal rig while these overlays play.
+# Every greeting frame replaces the neutral garment, including the resting arm.
+rest = read(target / "neutral.png")
 lift_names = []
-for name, frame in greeting_frames(greet, hands, raised_background):
+for name, frame in greeting_frames(greet, hands, rest):
     save(target / f"{name}.png", frame)
     if name not in poses:
         lift_names.append(name)
 
-rest = read(target / "neutral.png")
 for family, frame in (("read", "read"), ("write", "write1"), ("present", "present0"), ("desk", "type1")):
     for name, image in pickup_frames(family, rest, read(target / f"{frame}.png")):
         save(target / f"{name}.png", image)

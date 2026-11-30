@@ -1,7 +1,6 @@
-"""Bake the greeting from a connected forearm, pivoting at the elbow."""
+"""Bend the neutral sleeve from its shoulder and elbow to the open waving hand."""
 import cv2
 import numpy as np
-from PIL import Image
 
 LIFT_STEPS = 22
 
@@ -34,69 +33,185 @@ def sleeve_matte(paint):
     return rough
 
 
-def greeting_frames(paint, palms, raised):
-    sleeve = paint.copy()
-    sleeve[:, :, 3] = np.minimum(sleeve[:, :, 3], sleeve_matte(paint))
-    def arm_layer(palm):
-        limb = Image.fromarray(sleeve)
-        limb.alpha_composite(Image.fromarray(palm))
-        rgba = np.array(limb)
-        # Reconstruct the very fine ink edge where removing surrounding hair
-        # also removed the outside half of the original antialiased contour.
-        alpha = rgba[:, :, 3]
-        inside = cv2.erode(alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
-        edge = ((alpha - inside) / 255 * .54)[:, :, None]
-        rgb = rgba[:, :, :3]
-        rgba[:, :, :3] = rgb * (1 - edge) + np.minimum(rgb, [164, 138, 130]) * edge
-        return rgba
+def smooth(t):
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
 
-    arm = arm_layer(palms["wave2"])
-    # Filtering premultiplied RGBA keeps a pale edge when the palm crosses
-    # dark hair. The same transform carries skin, cuff and sleeve.
-    arm = arm.astype(np.float32)
-    arm[:, :, :3] *= arm[:, :, 3:4] / 255
-    height, width = paint.shape[:2]
-    y, x = np.indices((height, width), dtype=np.float32)
-    elbow = np.array([262., 1111.])
-    forearm = np.array([378., 806.]) - elbow
-    forearm /= np.linalg.norm(forearm)
-    across = np.array([-forearm[1], forearm[0]])
-    basis = np.column_stack((forearm, across))
-    # Only the space vacated below the bending elbow needs a different
-    # background. The upper arm, shoulder and hair stay on the portrait.
-    below = np.clip((y - 1110) / 95, 0, 1) * np.clip((469 - x) / 30, 0, 1)
-    def with_background(front, elbow_y):
-        reveal = below * np.clip((y - elbow_y - 28) / 36, 0, 1)
-        layer = raised.copy()
-        layer[:, :, 3] = np.rint(layer[:, :, 3] * reveal)
-        result = Image.fromarray(layer)
-        result.alpha_composite(Image.fromarray(front))
-        return np.array(result)
+
+def premultiply(img):
+    out = img.astype(np.float32)
+    out[:, :, :3] *= out[:, :, 3:4] / 255
+    return out
+
+
+def over(front, back):
+    return front + back * (1 - front[:, :, 3:4] / 255)
+
+
+def straight(paint):
+    result = paint.copy()
+    result[:, :, :3] *= 255 / np.maximum(result[:, :, 3:4], 0.001)
+    return np.rint(result).clip(0, 255).astype(np.uint8)
+
+
+def greeting_frames(paint, palms, rest):
+    # Material coordinates follow the sleeve as it hangs in the neutral art.
+    # Continue that drawing below the crop to the cuff and hand. Both bones
+    # sample this same material, including the overlap around their shared elbow.
+    h, w = rest.shape[:2]
+    rest_y = 1148
+    rest_x = 327
+    x0, x1, y0, y1 = 105, 555, 915, 1820
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    s = yy - rest_y
+    # Edges of the existing sleeve under the cape and in front of the blouse.
+    # The lock beside the inside edge stays attached to the portrait.
+    # fmt: off
+    outline = [
+        (289, 1009), (299, 1015), (299, 1018), (336, 1032), (337, 1035),
+        (368, 1045), (369, 1052), (386, 1060), (404, 1065), (398, 1075),
+        (385, 1088), (372, 1102), (364, 1115), (358, 1131), (356, 1145),
+        (359, 1159), (369, 1170), (381, 1178), (394, 1182), (403, 1194),
+        (415, 1202), (426, 1207), (418, 1202), (412, 1195), (424, 1203),
+        (434, 1207), (444, 1201), (442, 1213), (436, 1227), (426, 1242),
+        (426, 1255), (261, 1255), (261, 1241), (263, 1217), (266, 1187),
+        (269, 1159), (273, 1131), (278, 1101), (283, 1073), (288, 1048),
+        (294, 1025), (298, 1015),
+    ]
+    # fmt: on
+    mask = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(mask, [np.asarray(outline, np.int32)], 255)
+    mask = cv2.GaussianBlur(mask, (3, 3), 0.65)
+    masked = rest.copy()
+    masked[:, :, 3] = np.minimum(mask, rest[:, :, 3])
+    neutral = premultiply(rest)
+    sleeve = premultiply(masked)
+    # Continue the neutral colours into the footprint the sleeve vacates.
+    # Solve on a small grid so the plate has a quiet cloth shadow; all of
+    # the original locks outside this footprint keep their painted contour.
+    gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    raised_mask = sleeve_matte(paint)
+    fill = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    rgb = rest[:, :, :3].copy()
+    # Extend the cloth past the portrait's bottom ink line during filling.
+    rgb[1234:] = rgb[1233]
+    sl = np.s_[930:, 205:465]
+    small = cv2.resize(rgb[sl], None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    holes = cv2.resize(fill[sl], (small.shape[1], small.shape[0])) > 0
+    plate_rgb = cv2.inpaint(small, holes.astype(np.uint8), 4, cv2.INPAINT_TELEA).astype(np.float32)
+    for _ in range(180):
+        plate_rgb[holes] = cv2.blur(plate_rgb, (3, 3))[holes]
+    clean = rest.copy()
+    clean[sl][:, :, :3] = cv2.resize(
+        plate_rgb, (rgb[sl].shape[1], rgb[sl].shape[0]), interpolation=cv2.INTER_CUBIC
+    ).clip(0, 255)
+    # Keep both edges of the hair lock at the inner elbow. Only the old
+    # fabric is replaced, with folds sampled from within the same blouse.
+    fabric = cv2.remap(rgb, 321 + (gx - rest_x) * 0.24, np.minimum(gy, 1233), cv2.INTER_LINEAR)
+    clean[sl][:, :, :3] = 0.70 * fabric[sl] + 0.30 * clean[sl][:, :, :3]
+    erase = mask.astype(np.float32)[:, :, None] / 255
+    plate = neutral * (1 - erase) + premultiply(clean) * erase
+
+    # The reference ends in a drawn horizontal crop line. Continue the clean
+    # fabric above it into the offscreen cuff rather than folding that line.
+    rest_material = cv2.remap(sleeve, xx, np.minimum(yy, 1233), cv2.INTER_LINEAR)
+    raised_elbow = np.array([262, 1111], np.float32)
+    axis = np.array([116, -305], np.float32)
+    axis /= np.linalg.norm(axis)
+    cross = np.array([axis[1], -axis[0]])
+    width = xx - rest_x
+    ax = raised_elbow[0] + s * axis[0] + width * cross[0]
+    ay = raised_elbow[1] + s * axis[1] + width * cross[1]
+    front = paint.copy()
+    front[:, :, 3] = np.minimum(paint[:, :, 3], raised_mask)
+
+    def posed_material(palm):
+        arm = over(premultiply(palm), premultiply(front))
+        return cv2.remap(arm, ax, ay, cv2.INTER_LINEAR)
+
+    neutral_arm = posed_material(palms["wave2"])
+
+    def bounds(material):
+        ink = material[:, :, 3] > 96
+        left = ink.argmax(axis=1).astype(np.float32)[:, None]
+        right = (ink.shape[1] - 1 - ink[:, ::-1].argmax(axis=1)).astype(np.float32)[:, None]
+        return left, right
+
+    left0, right0 = bounds(rest_material)
+
+    def pose(t, lifted):
+        # The shoulder stays in place. The elbow advances a short distance in
+        # front of the torso; the wrist follows a foreshortened arc around it.
+        elbow = np.array([rest_x - 32 * t, rest_y - 37 * t], np.float32)
+        ux = gx - x0 - (elbow[0] - rest_x) * smooth((gy - 1002) / (elbow[1] - 1002))
+        uy = gy - y0 - (elbow[1] - rest_y) * smooth((gy - 1002) / (elbow[1] - 1002))
+        cap = 65 - 45 * smooth(t / 0.48)
+        dist = ((xx - rest_x) / 94) ** 2 + (np.maximum(s, 0) / cap) ** 2
+        upper = rest_material * (1 - smooth((dist - 0.94) / 0.06) * smooth(s / 12))[:, :, None]
+        top = cv2.remap(upper, ux, uy, cv2.INTER_LINEAR)
+        # The bend is mainly towards the viewer: the wrist enters beside its
+        # own sleeve. Only a fraction of the out-of-plane arc travels sideways.
+        bend = np.pi * t
+        projection = np.array(
+            [axis[0] * smooth(t) - 0.49 * np.sin(bend), np.cos(bend) * (1 + (abs(axis[1]) - 1) * smooth(t))]
+        )
+        depth = np.linalg.norm(projection)
+        forward = projection / depth
+        across = np.array([forward[1], -forward[0]])
+        dx, dy = gx - elbow[0], gy - elbow[1]
+        src_x = rest_x + dx * across[0] + dy * across[1] - x0
+        # The hand opens towards the viewer while the forearm foreshortens.
+        # Integrate its scale outwards from the cuff so the wrist stays joined.
+        along = dx * forward[0] + dy * forward[1]
+        wrist = 305
+        hand_scale = 0.78 + 0.22 * depth
+        along_material = np.interp(
+            along,
+            [
+                -500 * depth,
+                (wrist - 32) * depth,
+                wrist * depth + 32 * hand_scale,
+                wrist * depth + 465 * hand_scale,
+            ],
+            [-500, wrist - 32, wrist + 32, wrist + 465],
+        )
+        src_y = rest_y + along_material - y0
+        # When extended, the camera sees the fabric of the resting arm. Bending
+        # rolls its folds towards the viewer, revealing the painted inside face.
+        roll = smooth((t - 0.10) / 0.56)
+        beyond_crop = smooth((yy - 1233) / 78)
+        blend = np.maximum(roll, beyond_crop)[:, :, None]
+        # Register both cloth outlines at each cross-section before the folds
+        # roll over. This keeps a single opaque, inked contour throughout.
+        left1, right1 = bounds(lifted)
+        left = left0 + (left1 - left0) * blend[:, :, 0]
+        right = right0 + (right1 - right0) * blend[:, :, 0]
+        across_row = (xx - x0 - left) / np.maximum(1, right - left)
+        neutral_map = left0 + across_row * (right0 - left0)
+        raised_map = left1 + across_row * (right1 - left1)
+        old = cv2.remap(rest_material, neutral_map.astype(np.float32), yy - y0, cv2.INTER_LINEAR)
+        new = cv2.remap(lifted, raised_map.astype(np.float32), yy - y0, cv2.INTER_LINEAR)
+        # Only the neutral forearm rotates about the elbow. Its upper sleeve
+        # stays with the shoulder even when the inside face starts to show.
+        at_joint = smooth((s + 38) / 42)[:, :, None]
+        outer = old * at_joint * (1 - blend) + new * blend
+        moving = cv2.remap(outer, src_x.astype(np.float32), src_y.astype(np.float32), cv2.INTER_LINEAR)
+        arm = over(moving, top)
+        alpha = arm[:, :, 3].astype(np.float32)
+        inside = cv2.erode(alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+        edge = ((alpha - inside) / 255 * 0.62 * smooth(t / 0.34) * smooth((gy - 1030) / 60))[:, :, None]
+        ink = np.array([160, 134, 127], np.float32) * alpha[:, :, None] / 255
+        arm[:, :, :3] += (np.minimum(arm[:, :, :3], ink) - arm[:, :, :3]) * edge
+        frame = over(arm, plate)
+        # Preserve the neutral antialiasing at the initial subpixel of travel.
+        entry = smooth(t / 0.09)
+        # The original drawing is cropped at this baseline, including the
+        # offscreen wrist. Hold its bottom edge while the hand passes it.
+        frame[1243:] = neutral[1243:]
+        return straight(neutral * (1 - entry) + frame * entry)
 
     for i in range(1, LIFT_STEPS + 1):
-        t = .5 - .5 * np.cos(np.pi * i / (LIFT_STEPS + 1))
-        # Flex about the elbow. As it bends toward the viewer the forearm
-        # projects shorter; the palm turns from fingers down to fingers up.
-        # The elbow reaches the lower sleeve before the fingers enter view.
-        rest_angle = np.deg2rad(99)
-        raised_angle = np.arctan2(forearm[1],forearm[0]) + 2*np.pi
-        phase = rest_angle + (raised_angle - rest_angle)*t
-        direction = np.array([np.cos(phase),np.sin(phase)])
-        cross = np.array([-direction[1], direction[0]])
-        depth = 1 - .58 * np.sin(np.pi*t)**2
-        width_scale = 1 - .13 * np.sin(np.pi*t)
-        linear = np.column_stack((direction*depth,cross*width_scale)) @ basis.T
-        pivot = elbow + np.array([64,235])*(1-t)**2
-        # Tuck the elbow inward during the swing to keep every fingertip inside the canvas.
-        pivot[0] += 76 * np.sin(np.pi*t)**2
-        transform = np.column_stack((linear, pivot - linear @ elbow))
-        moved = cv2.warpAffine(arm, transform, (width, height), flags=cv2.INTER_LINEAR)
-        moved[:, :, :3] *= 255 / np.maximum(moved[:, :, 3:4], .001)
-        moved = np.rint(np.clip(moved, 0, 255)).astype(np.uint8)
-
-        # As the elbow uncovers the lower sleeve, reveal the hair and
-        # blouse already painted behind it in the fully raised pose.
-        yield f"lift{i:02d}", with_background(moved, pivot[1])
-
+        t = 0.5 - 0.5 * np.cos(np.pi * i / (LIFT_STEPS + 1))
+        yield f"lift{i:02d}", pose(t, neutral_arm)
     for name, palm in palms.items():
-        yield name, with_background(arm_layer(palm), elbow[1])
+        yield name, pose(1, posed_material(palm))
