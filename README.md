@@ -2,9 +2,9 @@
 
 알비서에서 대화할 때 쓸 수 있는 2D 메시 캐릭터입니다. 정면 상반신 원화에 양쪽 눈과 입의 윤곽, 얼굴과 머리카락의 변형 범위를 지정했습니다.
 
-![알비서 펫 창에서 녹화한 리본 알탱이](preview/reactions.gif)
+![알비서 펫 창에서 녹화한 리본 알탱이](preview/ribbon-and-altangee.webp)
 
-[포즈 검토 이미지](preview/pose-sheet.png) · [인사 동작과 손 원화](characters/altangee-ribbon/gestures/)
+[포즈 검토 이미지](preview/pose-sheet.png) · [몸동작과 알탱이 원화](characters/altangee-ribbon/gestures/)
 
 [Studio에서 열 파일](dist/altangee-ribbon.mavatar) · [편집용 원화와 리그](characters/altangee-ribbon) · [앱 동작 정의](dist/actions.json)
 
@@ -22,6 +22,7 @@ git submodule update --init studio
 mkdir -p studio/projects/altangee-ribbon
 cp characters/altangee-ribbon/{avatar.json,source.png,rig.draft.json} studio/projects/altangee-ribbon/
 (cd studio && uv run --with numpy --with pillow --with opencv-python-headless tools/build-layers.py projects/altangee-ribbon --rig rig.draft.json)
+cp -R characters/altangee-ribbon/gestures/sprites studio/projects/altangee-ribbon/built/
 (cd studio && npm run validate-avatar -- projects/altangee-ribbon)
 (cd studio && npm run pack-avatar -- projects/altangee-ribbon -o projects/altangee-ribbon/rebuilt.mavatar)
 ```
@@ -37,14 +38,14 @@ npm run render-poses -- projects/altangee-ribbon
 
 ## 앱에서 재생하기
 
-앱은 대화 상태가 바뀔 때 `actions.json`에서 같은 이름의 항목을 읽습니다. `setExpression`과 `setSpeaking`을 적용하고, `motion` 값이 있을 때 한 번 `play`를 호출합니다. 말하는 동안에는 `setVoiceLevel`로 입의 열림을 조절합니다. 마이크나 외부 동작 서버 없이도 재생할 수 있습니다.
+알비서는 같은 화면에서 리본 캐릭터와 작은 알탱이를 그립니다. 알탱이를 누르면 가볍게 뛰고 리본 캐릭터가 그쪽을 바라봅니다. 파일 읽기에는 펼친 책, 쓰기에는 펜과 노트, 터미널에는 키보드가 등장합니다. 인사할 때는 손목을 움직이고, 수줍을 때는 시선을 내립니다.
 
-| 상태 | 동작 |
-| --- | --- |
-| idle | 정면 대기, 눈 깜빡임 |
-| listen | 입력을 열면 고개 기울이기 |
-| think | 응답을 기다리는 동안 생각하는 동작 |
-| reply | 답변이 흐르는 동안 미소와 입 움직임 |
-| complete | 답변이 끝나면 가볍게 끄덕이기 |
+Studio 패키지에는 기본 초상화와 입 모양이 들어 있습니다. 앱에서 도구별 몸동작을 재생하려면 다음 명령으로 몸통 공통 부분과 자세 레이어를 생성합니다.
+
+```sh
+uv run --with numpy --with pillow --with opencv-python-headless python tools/build-body-poses.py studio/projects/altangee-ribbon/built/base.png studio/projects/altangee-ribbon/body
+```
+
+알비서의 mesh-avatar 0.9.0 렌더러는 `body-core.png`를 기본 텍스처로 사용하고, `overlays/overlays.json`의 자세 하나를 `setOverlays`로 선택합니다. 처음에는 `neutral`을 선택합니다. 답변 중에는 들어온 텍스트 조각으로 발화 타이밍을 정하며, 문장 부호와 답변 종료 시에는 입을 다뭅니다. 작은 알탱이의 아홉 방향 시선은 `tools/build-companion-gaze.py`가 `gestures/companion.webp`에서 생성합니다.
 
 제작 도구는 서브모듈로 버전을 고정했습니다. 도구와 예제 자산의 라이선스는 [Studio의 라이선스 안내](https://github.com/shinshin86/mesh-avatar-studio#license)를 따릅니다. 이 캐릭터에는 새로 제작한 원화를 사용했습니다.

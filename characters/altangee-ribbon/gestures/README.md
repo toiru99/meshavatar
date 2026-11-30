@@ -1,9 +1,7 @@
-# 손짓 레이어
+# 리본 캐릭터와 알탱이
 
-인사, 수줍음, 놀람, 문서 내보내기에 쓰는 손과 소매입니다. 원본 PNG와 런타임용 WebP에 같은 그림이 들어 있습니다. 알비서의 손 메시가 팔꿈치와 손목의 회전, 손가락의 벌어짐을 합성합니다. 이 레이어는 상반신 .mavatar와 별도로 로드합니다.
+`poses/`에는 인사, 독서, 필기, 컴퓨터 작업 자세의 상반신 원화가 들어 있습니다. 각 그림은 1254 × 1254 리그 좌표에 맞췄습니다. 팔꿈치, 소매, 손, 들고 있는 물건이 같은 그림 안에서 이어집니다. 인사와 필기 프레임은 완성된 그림을 손목이나 펜 주변에서 부드럽게 변형해 만듭니다.
 
-[Electron에서 녹화한 인사](../../../preview/ribbon-greeting.webp)
+`companion.webp`는 리본 캐릭터 곁에 놓는 작은 알탱이입니다. `sprites/`에는 표정과 별도로 재생하는 발화용 입 모양이, `speech-mouths.png`에는 입 모양의 제작 원화가 있습니다. 루트 README에 Studio 패키지와 앱용 자세 레이어를 다시 만드는 명령이 있습니다.
 
-원화는 내장 ImageGen에 캐릭터 초상화를 참고 이미지로 주어 생성했습니다. 제작 프롬프트는 아래와 같습니다.
-
-> Transform this character reference into a single isolated 2D animation layer on a truly transparent background: ONLY this girl's raised right hand plus entire matching ivory blouse forearm sleeve, as if waving hello beside her face at the viewer's left. No face, torso, body, shoulder or hair in this layer. Palm faces viewer, five anatomically natural slightly spread fingers, thumb pointing to image right. Delicate neutral ivory skin tone, thin warm gray line art, extremely pale pastel cel shading, modest ruffled cuff and small butter-yellow bow. Forearm is slightly angled, finger tips at upper left, sleeve bottom ending at lower right, puffy sleeve widens at bottom. Entire hand and sleeve visible, tightly framed with 2% transparent margins, no text, no props, no drawn motion lines, polished layered anime character game asset.
+이전 버전의 손짓 원화는 `wave-hand.png`와 `wave-hand.webp`에 보관했습니다.
