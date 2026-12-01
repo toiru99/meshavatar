@@ -4,6 +4,12 @@
 
 **[알비서용 리본 알탱이 ZIP 다운로드](https://raw.githubusercontent.com/toiru99/meshavatar/main/dist/altangee-ribbon-albiseo.zip)**
 
+**[리본 알탱이 v2 · 초콜릿 의상 ZIP 다운로드](https://raw.githubusercontent.com/toiru99/meshavatar/main/dist/altangee-ribbon-albiseo-v2.zip)**
+
+v2는 연노랑 머리 리본에 초콜릿색 원피스와 크림색 레이스 칼라를 맞춘 버전입니다. ZIP 안의 `altangee-ribbon-v2` 폴더를 아래의 `pets` 폴더에 추가하고 앱을 다시 열면 **리본 알탱이 v2**를 선택할 수 있습니다. 두 버전을 함께 설치하고 설정에서 전환할 수 있습니다.
+
+기본 메시 펫을 지원하는 알비서에서는 독서·필기·마우스·타건 등 작업 자세를 재생합니다. 작업 중에도 움직이는 얼굴, 한글 모음 다섯 가지, 독립적으로 흔들리는 앞머리·레이스, 성공한 파일 첨부를 받는 손동작은 확장 렌더러를 갖춘 로컬 실험판에서 동작합니다. 아래에 연결된 Studio 편집 원본과 빌드 예시는 기존 버전 기준입니다.
+
 외부 메시 펫을 지원하는 알비서에서 사용할 수 있습니다.
 
 1. ZIP 안의 `altangee-ribbon` 폴더를 Windows에서는 `%USERPROFILE%\.albiseo\pets\`, macOS에서는 `~/.albiseo/pets/`에 넣습니다. 압축을 푼 뒤 `pets/altangee-ribbon/pet.toml`이 보여야 합니다.
