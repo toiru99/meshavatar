@@ -1,0 +1,12 @@
+{
+  "wave":    { "stance": [0.36, -0.76] },
+  "write":   { "stance": [-0.58, 0.60], "contact": [817, 960] },
+  "read":    { "stance": [-0.18, 0.24], "contact": [793, 857] },
+  "present": { "stance": [0.10, -0.16] },
+  "receive": { "stance": [-0.14, 0.20] },
+  "desk":    { "stance": [-0.20, 0.21], "contact": [850, 1060] },
+  "click":   { "stance": [-0.37, 0.38], "contact": [850, 1060] },
+  "scroll":  { "stance": [-0.18, 0.18], "contact": [850, 1060] },
+  "drag":    { "stance": [-0.44, 0.45], "contact": [850, 1060] },
+  "type":    { "stance": [0.12, -0.16], "contact": [850, 1060] }
+}

@@ -38,6 +38,10 @@
 
 팩 내부 파일, 도구 매핑, 앱 쪽 변경과 검증 방법은 [개발 인계 문서](CLAUDE.md)에 정리했습니다.
 
+## V2 제작 원본
+
+[전체 제작 폴더](work/ribbon-outfit-pack/) · [Studio에서 열 V2 편집 파일](work/ribbon-outfit-pack/dist/altangee-ribbon-v2.mavatar) · [ZIP 빌드 방법](work/ribbon-outfit-pack/README.md)
+
 ## V1 미리보기와 제작 자료
 
 ![알비서 펫 창에서 녹화한 리본 알탱이](preview/ribbon-and-altangee.webp)

@@ -1,0 +1,465 @@
+{
+  "version": 1,
+  "overlays": [
+    {
+      "name": "neutral",
+      "file": "neutral.png"
+    },
+    {
+      "name": "read",
+      "file": "read.png"
+    },
+    {
+      "name": "present0",
+      "file": "present0.png"
+    },
+    {
+      "name": "wave2",
+      "file": "wave2.png"
+    },
+    {
+      "name": "write0",
+      "file": "write0.png"
+    },
+    {
+      "name": "mouse0",
+      "file": "mouse0.png"
+    },
+    {
+      "name": "write1",
+      "file": "write1.png"
+    },
+    {
+      "name": "write2",
+      "file": "write2.png"
+    },
+    {
+      "name": "mouse2",
+      "file": "mouse2.png"
+    },
+    {
+      "name": "type1",
+      "file": "type1.png"
+    },
+    {
+      "name": "type0",
+      "file": "type0.png"
+    },
+    {
+      "name": "type3",
+      "file": "type3.png"
+    },
+    {
+      "name": "type4",
+      "file": "type4.png"
+    },
+    {
+      "name": "type2",
+      "file": "type2.png"
+    },
+    {
+      "name": "type5",
+      "file": "type5.png"
+    },
+    {
+      "name": "type6",
+      "file": "type6.png"
+    },
+    {
+      "name": "wheel1",
+      "file": "wheel1.png"
+    },
+    {
+      "name": "wheel2",
+      "file": "wheel2.png"
+    },
+    {
+      "name": "present1",
+      "file": "present1.png"
+    },
+    {
+      "name": "present2",
+      "file": "present2.png"
+    },
+    {
+      "name": "drag1",
+      "file": "drag1.png"
+    },
+    {
+      "name": "drag2",
+      "file": "drag2.png"
+    },
+    {
+      "name": "drag3",
+      "file": "drag3.png"
+    },
+    {
+      "name": "wave0",
+      "file": "wave0.png"
+    },
+    {
+      "name": "wave0half",
+      "file": "wave0half.png"
+    },
+    {
+      "name": "wave1",
+      "file": "wave1.png"
+    },
+    {
+      "name": "wave1half",
+      "file": "wave1half.png"
+    },
+    {
+      "name": "wave2half",
+      "file": "wave2half.png"
+    },
+    {
+      "name": "wave3",
+      "file": "wave3.png"
+    },
+    {
+      "name": "wave3half",
+      "file": "wave3half.png"
+    },
+    {
+      "name": "wave4",
+      "file": "wave4.png"
+    },
+    {
+      "name": "lift01",
+      "file": "lift01.png"
+    },
+    {
+      "name": "lift02",
+      "file": "lift02.png"
+    },
+    {
+      "name": "lift03",
+      "file": "lift03.png"
+    },
+    {
+      "name": "lift04",
+      "file": "lift04.png"
+    },
+    {
+      "name": "lift05",
+      "file": "lift05.png"
+    },
+    {
+      "name": "lift06",
+      "file": "lift06.png"
+    },
+    {
+      "name": "lift07",
+      "file": "lift07.png"
+    },
+    {
+      "name": "lift08",
+      "file": "lift08.png"
+    },
+    {
+      "name": "lift09",
+      "file": "lift09.png"
+    },
+    {
+      "name": "lift10",
+      "file": "lift10.png"
+    },
+    {
+      "name": "lift11",
+      "file": "lift11.png"
+    },
+    {
+      "name": "lift12",
+      "file": "lift12.png"
+    },
+    {
+      "name": "lift13",
+      "file": "lift13.png"
+    },
+    {
+      "name": "lift14",
+      "file": "lift14.png"
+    },
+    {
+      "name": "lift15",
+      "file": "lift15.png"
+    },
+    {
+      "name": "lift16",
+      "file": "lift16.png"
+    },
+    {
+      "name": "lift17",
+      "file": "lift17.png"
+    },
+    {
+      "name": "lift18",
+      "file": "lift18.png"
+    },
+    {
+      "name": "lift19",
+      "file": "lift19.png"
+    },
+    {
+      "name": "lift20",
+      "file": "lift20.png"
+    },
+    {
+      "name": "lift21",
+      "file": "lift21.png"
+    },
+    {
+      "name": "lift22",
+      "file": "lift22.png"
+    },
+    {
+      "name": "readIn01",
+      "file": "readIn01.png"
+    },
+    {
+      "name": "readIn02",
+      "file": "readIn02.png"
+    },
+    {
+      "name": "readIn03",
+      "file": "readIn03.png"
+    },
+    {
+      "name": "readIn04",
+      "file": "readIn04.png"
+    },
+    {
+      "name": "readIn05",
+      "file": "readIn05.png"
+    },
+    {
+      "name": "readIn06",
+      "file": "readIn06.png"
+    },
+    {
+      "name": "readIn07",
+      "file": "readIn07.png"
+    },
+    {
+      "name": "readIn08",
+      "file": "readIn08.png"
+    },
+    {
+      "name": "readIn09",
+      "file": "readIn09.png"
+    },
+    {
+      "name": "readIn10",
+      "file": "readIn10.png"
+    },
+    {
+      "name": "readIn11",
+      "file": "readIn11.png"
+    },
+    {
+      "name": "readIn12",
+      "file": "readIn12.png"
+    },
+    {
+      "name": "readIn13",
+      "file": "readIn13.png"
+    },
+    {
+      "name": "readIn14",
+      "file": "readIn14.png"
+    },
+    {
+      "name": "writeIn01",
+      "file": "writeIn01.png"
+    },
+    {
+      "name": "writeIn02",
+      "file": "writeIn02.png"
+    },
+    {
+      "name": "writeIn03",
+      "file": "writeIn03.png"
+    },
+    {
+      "name": "writeIn04",
+      "file": "writeIn04.png"
+    },
+    {
+      "name": "writeIn05",
+      "file": "writeIn05.png"
+    },
+    {
+      "name": "writeIn06",
+      "file": "writeIn06.png"
+    },
+    {
+      "name": "writeIn07",
+      "file": "writeIn07.png"
+    },
+    {
+      "name": "writeIn08",
+      "file": "writeIn08.png"
+    },
+    {
+      "name": "writeIn09",
+      "file": "writeIn09.png"
+    },
+    {
+      "name": "writeIn10",
+      "file": "writeIn10.png"
+    },
+    {
+      "name": "writeIn11",
+      "file": "writeIn11.png"
+    },
+    {
+      "name": "writeIn12",
+      "file": "writeIn12.png"
+    },
+    {
+      "name": "writeIn13",
+      "file": "writeIn13.png"
+    },
+    {
+      "name": "writeIn14",
+      "file": "writeIn14.png"
+    },
+    {
+      "name": "presentIn01",
+      "file": "presentIn01.png"
+    },
+    {
+      "name": "presentIn02",
+      "file": "presentIn02.png"
+    },
+    {
+      "name": "presentIn03",
+      "file": "presentIn03.png"
+    },
+    {
+      "name": "presentIn04",
+      "file": "presentIn04.png"
+    },
+    {
+      "name": "presentIn05",
+      "file": "presentIn05.png"
+    },
+    {
+      "name": "presentIn06",
+      "file": "presentIn06.png"
+    },
+    {
+      "name": "presentIn07",
+      "file": "presentIn07.png"
+    },
+    {
+      "name": "presentIn08",
+      "file": "presentIn08.png"
+    },
+    {
+      "name": "presentIn09",
+      "file": "presentIn09.png"
+    },
+    {
+      "name": "presentIn10",
+      "file": "presentIn10.png"
+    },
+    {
+      "name": "presentIn11",
+      "file": "presentIn11.png"
+    },
+    {
+      "name": "presentIn12",
+      "file": "presentIn12.png"
+    },
+    {
+      "name": "presentIn13",
+      "file": "presentIn13.png"
+    },
+    {
+      "name": "presentIn14",
+      "file": "presentIn14.png"
+    },
+    {
+      "name": "deskIn01",
+      "file": "deskIn01.png"
+    },
+    {
+      "name": "deskIn02",
+      "file": "deskIn02.png"
+    },
+    {
+      "name": "deskIn03",
+      "file": "deskIn03.png"
+    },
+    {
+      "name": "deskIn04",
+      "file": "deskIn04.png"
+    },
+    {
+      "name": "deskIn05",
+      "file": "deskIn05.png"
+    },
+    {
+      "name": "deskIn06",
+      "file": "deskIn06.png"
+    },
+    {
+      "name": "deskIn07",
+      "file": "deskIn07.png"
+    },
+    {
+      "name": "deskIn08",
+      "file": "deskIn08.png"
+    },
+    {
+      "name": "deskIn09",
+      "file": "deskIn09.png"
+    },
+    {
+      "name": "deskIn10",
+      "file": "deskIn10.png"
+    },
+    {
+      "name": "deskIn11",
+      "file": "deskIn11.png"
+    },
+    {
+      "name": "deskIn12",
+      "file": "deskIn12.png"
+    },
+    {
+      "name": "deskIn13",
+      "file": "deskIn13.png"
+    },
+    {
+      "name": "deskIn14",
+      "file": "deskIn14.png"
+    },
+    {
+      "name": "deskIn15",
+      "file": "deskIn15.png"
+    },
+    {
+      "name": "deskIn16",
+      "file": "deskIn16.png"
+    },
+    {
+      "name": "deskIn17",
+      "file": "deskIn17.png"
+    },
+    {
+      "name": "deskIn18",
+      "file": "deskIn18.png"
+    },
+    {
+      "name": "deskIn19",
+      "file": "deskIn19.png"
+    },
+    {
+      "name": "deskIn20",
+      "file": "deskIn20.png"
+    }
+  ]
+}

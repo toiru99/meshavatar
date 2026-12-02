@@ -1,0 +1,29 @@
+schema = 1
+id = "altangee-ribbon-v2"
+name = "리본 알탱이 V2"
+
+[sprite]
+frame_width = 704
+frame_height = 704
+display_width = 352
+
+[anim.idle]
+file = "portrait.png"
+frames = 1
+fps = 1
+
+[anim.walk]
+file = "portrait.png"
+frames = 1
+fps = 1
+
+[hitbox]
+x = 0.015
+y = 0.15
+width = 0.89
+height = 0.82
+
+[behavior]
+walk_speed = 65
+idle_weight = 1
+walk_weight = 0

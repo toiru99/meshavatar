@@ -1,0 +1,7 @@
+{
+  "idle":      { "expression": "neutral", "motion": null,    "speaking": false },
+  "listen":    { "expression": "neutral", "motion": "tilt",  "speaking": false },
+  "think":     { "expression": "neutral", "motion": "think", "speaking": false },
+  "reply":     { "expression": "smile",   "motion": null,    "speaking": true },
+  "complete":  { "expression": "smile",   "motion": "nod",   "speaking": false }
+}

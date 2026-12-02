@@ -26,7 +26,7 @@
 
 ## 제작 소스와 앱 변경
 
-이 작업공간에서 `work/ribbon-v2-release/`는 이 배포 저장소, `work/ribbon-outfit-pack/`는 V2 제작 원본, `work/albiseo/`는 앱이다. 이 저장소만 클론한 환경에서는 ZIP을 풀어 매핑과 완성된 그림을 확인할 수 있다. 원화부터 다시 빌드하려면 V2 제작 원본도 필요하다.
+V2 소스는 이 저장소의 [work/ribbon-outfit-pack/](work/ribbon-outfit-pack/)에 있다. 이 폴더를 기준으로 아래 경로를 읽는다. [제작 폴더의 빌드 절차](work/ribbon-outfit-pack/README.md)로 원화에서 설치용 ZIP을 만들 수 있다. 알비서 앱 소스와 Windows 앱 검증 도구는 원래 개발 작업공간에서 각각 `work/albiseo/`, `work/ribbon-motion-repair/`에 있다.
 
 - 제작 원본의 `dist/altangee-ribbon-v2.mavatar`에는 잔선을 정리한 `source.png`와 `built/base.png`가 있다. 입이나 눈을 고칠 때는 먼저 어느 레이어가 선을 그리고 있는지 확인한다.
 - 인사는 `tools/articulated_wave.py`, 책과 봉투는 `tools/prop_sleeves.py`, 책상·타건은 `tools/desk_motion.py`에서 생성한다. `tools/build-body-poses.py`가 프레임과 손 영역을 만들고, `albiseo/paint_parts.py`와 `albiseo/build.py`가 최종 ZIP을 조립한다.
