@@ -7,16 +7,18 @@
 ```sh
 cd work/ribbon-outfit-pack
 uv run --python 3.12 --with-requirements albiseo/requirements.txt python -m playwright install chromium --only-shell
-uv run --python 3.12 --with-requirements albiseo/requirements.txt python albiseo/build.py --output dist/rebuilt-v2.zip
-python -m zipfile -t dist/rebuilt-v2.zip
+uv run --python 3.12 --with-requirements albiseo/requirements.txt python albiseo/build.py
+python -m zipfile -t ../../dist/altangee-ribbon-albiseo-v2.zip
 ```
 
-생성한 ZIP을 풀면 `altangee-ribbon-v2/pet.toml`이 보인다. 사용자 다운로드는 저장소 루트의 [V2 배포 ZIP](../../dist/altangee-ribbon-albiseo-v2.zip)이다.
+빌더는 저장소 루트의 [V2 배포 ZIP](../../dist/altangee-ribbon-albiseo-v2.zip)을 다시 만든다. 다른 곳에 만들려면 `--output`을 준다. ZIP을 풀면 `altangee-ribbon-v2/pet.toml`이 보인다.
 
 | 이어서 할 작업 | 시작 파일 |
 | --- | --- |
 | 최종 원화·눈·머리 편집 | [V2 Studio 파일](dist/altangee-ribbon-v2.mavatar). 안의 `source.png`와 `built/base.png`에는 오른쪽 눈 위 잔털 수정이 반영돼 있다. |
 | 소매·손·도구 포즈 수정 | [그림 원본](characters/altangee-ribbon/gestures/)과 [프레임 생성기](tools/build-body-poses.py). 인사·책상·소품 동작은 같은 디렉터리의 모듈을 사용한다. |
+| 인사·독서·봉투 동작 교체 | [생성 키트](generation-kit/README.md)의 그림으로 영상을 만들고 [변환 도구](tools/ingest-generated-motion.py)로 [영상에서 가져온 그림](characters/altangee-ribbon/gestures/authored/)을 갱신한다. |
+| 공개 앱용 전신 프레임 구성 | [패키지 빌더](albiseo/build.py)의 `FLAT` 표. 동작별 프레임, 반복 시작점, 초당 장수, 크기를 정한다. |
 | 앱 이벤트와 동작 연결 | [도구 매핑](albiseo/tools.json), [팩 설정](albiseo/pet.toml), [패키지 빌더](albiseo/build.py) |
 | 제작 중간 상태 살펴보기 | [Studio 작업 프로젝트](studio/projects/chocolate/), [검토 이미지](preview/)와 이 폴더의 포즈별 시안 |
 | 호환 범위와 변경 이력 확인 | [저장소 README](../../README.md), [Claude Code 인계 문서](../../CLAUDE.md) |

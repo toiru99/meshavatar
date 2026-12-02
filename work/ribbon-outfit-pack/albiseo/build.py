@@ -19,6 +19,33 @@ from eye_material import paint_gaze
 from paint_parts import keep_foreground, separate
 
 
+# Full-body clips for the public app, which hides the live mesh while a tool runs
+# and stretches one flat frame to the pet's full size. It also caps the pixels a
+# pack may hold, so each clip keeps few frames and makes them large. Each entry
+# is frames, loop start, frames per second and the side of the figure in pixels.
+FLAT = {
+    "wave": (["neutral", "lift03", "lift05", "lift07", "lift10", "lift14", "lift18", "lift22",
+              "wave4", "wave1", "wave0", "wave3", "lift18", "lift12", "lift06", "lift03"], 7, 10, 410),
+    "read": (["neutral", *[f"readIn{i:02}" for i in range(2, 15, 2)], "read"], 8, 10, 410),
+    "present": (["neutral", *[f"presentIn{i:02}" for i in range(2, 15, 2)], "present0"], 8, 10, 410),
+    # The public app never plays the file-drop clip but still counts its pixels.
+    "receive": (["neutral", "presentIn04", "presentIn08", "presentIn12", "present0", "present0",
+                 "presentIn12", "presentIn08", "presentIn04"], 0, 10, 205),
+    "write": (["neutral", "writeIn03", "writeIn06", "writeIn09", "writeIn12", "write0", "write1", "write2"], 5, 10, 410),
+    "desk": (["neutral", *[f"deskIn{i:02}" for i in range(3, 19, 3)], "type1"], 7, 9, 410),
+    "type": (["type1", "typeIn04", *[f"tap{i:02}" for i in range(0, 12, 2)]], 2, 8, 410),
+    "click": (["type1", "mouse2", "type1", "mouse0"], 0, 16, 410),
+    "scroll": (["type1", "wheel1", "wheel2", "wheel1"], 0, 13, 410),
+    "drag": (["type1", "drag2", "drag3", "drag2"], 0, 10, 410),
+}
+
+
+def grid(count, cell):
+    """Columns that waste the fewest cells while a sheet side stays within 2048 px."""
+    return min(range(1, min(count, 2048 // cell) + 1),
+               key=lambda columns: (columns * math.ceil(count / columns), abs(columns * columns - count)))
+
+
 def png(image):
     data = io.BytesIO()
     image.save(data, format="PNG")
@@ -155,6 +182,8 @@ def build(repo, body, output, avatar_file=None):
             pack.writestr(root + "portrait.png", png(fallback))
         mesh = root + "mesh/"
         mappings = json.loads((config / "tools.json").read_bytes())
+        if FLAT.keys() != sequences.keys():
+            raise ValueError("Every motion needs both a layered sequence and a flat clip")
         unknown = set(mappings.values()) - sequences.keys()
         if unknown:
             raise ValueError(f"Unknown tool animation(s): {sorted(unknown)}")
@@ -240,17 +269,20 @@ def build(repo, body, output, avatar_file=None):
             artwork.paste(art_face.crop(eye_area), eye_area)
             flat_cores[name] = artwork
         clips = {}
-        size = 248  # Keep the full-body sheets inside the legacy host's decoded pixel budget.
-        cell, left, top = scene(size)
-        for name, (frames, loop_from) in sequences.items():
-            columns = math.ceil(math.sqrt(len(frames)))
+        for name, (frames, loop_from, fps, size) in FLAT.items():
+            cell, left, top = scene(size)
+            columns = grid(len(frames), cell)
             atlas = Image.new("RGBA", (cell * columns, cell * math.ceil(len(frames) / columns)))
             for i, frame in enumerate(frames):
-                overlay = Image.open(body / "overlays" / (frame + ".png")).convert("RGBA")
-                image = Image.alpha_composite(flat_cores.get(name, core), overlay).resize((size, size), Image.Resampling.LANCZOS)
+                whole = gestures / "authored/full" / (frame + ".png")
+                if whole.is_file():
+                    # Generated footage of the entire figure: the head and hair move with the arm.
+                    image = Image.open(whole).convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+                else:
+                    overlay = Image.open(body / "overlays" / (frame + ".png")).convert("RGBA")
+                    image = Image.alpha_composite(flat_cores.get(name, core), overlay).resize((size, size), Image.Resampling.LANCZOS)
                 atlas.paste(image, (i % columns * cell + left, i // columns * cell + top))
             pack.writestr(mesh + name + ".png", png(atlas))
-            fps=25 if name=="desk" else 20 if name in ("wave","read","write","present","receive") else 16
             clips[name] = dict(columns=columns, frames=len(frames), fps=fps, loopFrom=loop_from)
         pack.writestr(mesh + "tears.png", bake(repo, json.loads(avatar.read("rig.json"))))
         clips["tears"] = dict(columns=COLUMNS, frames=FRAMES, fps=FPS, loopFrom=FRAMES - 1)
@@ -267,7 +299,7 @@ def build(repo, body, output, avatar_file=None):
 if __name__ == "__main__":
     repo = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=repo / "dist/altangee-ribbon-albiseo-v2.zip")
+    parser.add_argument("--output", type=Path, default=repo.parents[1] / "dist/altangee-ribbon-albiseo-v2.zip")
     parser.add_argument("--avatar", type=Path, default=repo / "dist/altangee-ribbon-v2.mavatar")
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)

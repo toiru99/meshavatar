@@ -10,6 +10,7 @@ from desk_skin import build_desk_skin
 from prop_sleeves import offer_map, pen_matrix, write_grip_ownership
 from desk_motion import DeskArms
 from articulated_wave import GreetingRig
+from generated_motion import AUTHORED
 from wardrobe_motion import Wardrobe, PEN_HAND, polygon as scaled_polygon, over, cut, shifted
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -226,6 +227,15 @@ for name,image in desk_rig.cels():
     image[:,:,3]=np.rint(image[:,:,3].astype(np.float32)*desk_coverage)
     save(target/f"{name}.png",image)
     lift_names.append(name)
+
+# Entries with generated in-betweens replace the procedural cels. Their hand
+# coverage is unknown, so the layered sheets keep the whole patch in front.
+if (AUTHORED / "cels.json").is_file():
+    for name, (left, top) in json.loads((AUTHORED / "cels.json").read_text()).items():
+        cel, patch = read(target / f"{name}.png"), read(AUTHORED / f"{name}.png")
+        cel[top:top + patch.shape[0], left:left + patch.shape[1]] = patch
+        save(target / f"{name}.png", cel)
+        (ownership / f"{name}.png").unlink(missing_ok=True)
 
 manifest = {"version": 1, "overlays": [{"name": name, "file": f"{name}.png"} for name in [*poses, *lift_names]]}
 (target / "overlays.json").write_text(json.dumps(manifest, indent=2) + "\n")
